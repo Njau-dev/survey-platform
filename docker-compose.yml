@@ -1,0 +1,3 @@
+# TODO: services: frontend, api, mysql (phase 1)
+# networks: public-frontend, private-app, private-db
+# volumes: mysql_data, exports_data

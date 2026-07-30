@@ -1,0 +1,34 @@
+# --- Core ---
+fastapi
+uvicorn[standard]
+gunicorn
+pydantic
+pydantic-settings
+
+# --- Database ---
+sqlalchemy
+alembic
+pymysql
+cryptography
+
+# --- Auth / security ---
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+
+# --- HTTP client for TVET Prime integration ---
+httpx
+
+# --- Background jobs ---
+celery
+redis
+
+# --- Exports ---
+openpyxl
+reportlab
+pandas
+
+# --- Testing ---
+pytest
+pytest-asyncio
+httpx
