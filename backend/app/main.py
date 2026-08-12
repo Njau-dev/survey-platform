@@ -46,6 +46,9 @@ app = FastAPI(
     title="TVET Prime Survey API",
     version="0.1.0",
     debug=settings.app_debug,
+    docs_url="/docs" if settings.app_env.lower() != "production" else None,
+    redoc_url="/redoc" if settings.app_env.lower() != "production" else None,
+    openapi_url="/openapi.json" if settings.app_env.lower() != "production" else None,
     lifespan=lifespan,
 )
 

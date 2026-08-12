@@ -5,6 +5,7 @@ A standalone survey platform built with Next.js, FastAPI, and a dedicated MySQL 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Local setup](docs/SETUP.md)
 - [MVP roadmap](docs/ROADMAP.md)
+- [Production deployment](docs/PRODUCTION_DEPLOYMENT.md)
 
 The repository contains an intentional application skeleton. Follow the setup guide to install
 dependencies; do not run project generators over the existing `frontend/` or `backend/migrations/`

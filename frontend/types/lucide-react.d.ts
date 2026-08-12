@@ -5,11 +5,14 @@ declare module "lucide-react" {
   type Icon = ForwardRefExoticComponent<LucideProps & RefAttributes<SVGSVGElement>>;
 
   export const AlertCircle: Icon;
+  export const AlertTriangle: Icon;
+  export const Activity: Icon;
   export const ArrowLeft: Icon;
   export const ArrowRight: Icon;
   export const ArrowDown: Icon;
   export const ArrowUp: Icon;
   export const Building2: Icon;
+  export const BarChart3: Icon;
   export const CalendarClock: Icon;
   export const CheckCircle2: Icon;
   export const Check: Icon;
@@ -25,9 +28,11 @@ declare module "lucide-react" {
   export const Eye: Icon;
   export const EyeOff: Icon;
   export const FileText: Icon;
+  export const FileStack: Icon;
   export const GitBranch: Icon;
   export const Hash: Icon;
   export const LayoutDashboard: Icon;
+  export const KeyRound: Icon;
   export const Link2: Icon;
   export const LoaderCircle: Icon;
   export const LockKeyhole: Icon;
@@ -40,6 +45,8 @@ declare module "lucide-react" {
   export const Megaphone: Icon;
   export const PanelLeftClose: Icon;
   export const PanelLeftOpen: Icon;
+  export const Pencil: Icon;
+  export const Plus: Icon;
   export const Layers3: Icon;
   export const RefreshCw: Icon;
   export const RotateCcw: Icon;
@@ -48,7 +55,10 @@ declare module "lucide-react" {
   export const Send: Icon;
   export const ScrollText: Icon;
   export const ShieldCheck: Icon;
+  export const ShieldAlert: Icon;
   export const UserRound: Icon;
+  export const UserCheck: Icon;
+  export const UserMinus: Icon;
   export const UserRoundCheck: Icon;
   export const IdCard: Icon;
   export const WifiOff: Icon;

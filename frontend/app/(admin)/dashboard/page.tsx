@@ -48,7 +48,7 @@ export default function DashboardPage() {
     try { await getTvetPrimeHealth(); setIntegration("available"); }
     catch (reason) { setIntegration("unavailable"); setIntegrationError(reason instanceof ApiError ? reason.message : "TVET Prime is unavailable."); }
   }, []);
-  useEffect(() => { void load(); void checkIntegration(); }, [checkIntegration, load]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); void checkIntegration(); }, 0); return () => window.clearTimeout(timer); }, [checkIntegration, load]);
   function selectCampaign(value: string) { const next = value ? Number(value) : undefined; setSelectedId(next); void load(next); }
 
   if (loading && !data) return <div className="space-y-6" aria-label="Loading dashboard"><div className="h-28 animate-pulse rounded-2xl bg-slate-100" /><div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">{cards.map((card) => <div key={card.key} className="h-32 animate-pulse rounded-2xl bg-slate-100" />)}</div><div className="h-80 animate-pulse rounded-2xl bg-slate-100" /></div>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, KeyRound, Pencil, Plus, Search, ShieldCheck, UserCheck, UserMinus, Users, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, KeyRound, Pencil, Plus, Search, UserCheck, UserMinus, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/lib/api/client";
@@ -20,7 +20,7 @@ export default function UsersPage() {
   const [currentId, setCurrentId] = useState<number | null>(null); const [dialog, setDialog] = useState<Dialog>(null); const [target, setTarget] = useState<ManagedAdmin | null>(null); const [saving, setSaving] = useState(false);
 
   const load = useCallback(async (nextPage = page, nextQuery = query, nextStatus = status) => { setLoading(true); setLoadError(""); try { const response = await listAdminUsers({ page: nextPage, search: nextQuery, status: nextStatus }); setUsers(response.data.items); setTotal(response.data.total); setPage(response.data.page); } catch (reason) { setLoadError(error(reason, "Administrators could not be loaded.")); } finally { setLoading(false); } }, [page, query, status]);
-  useEffect(() => { void load(1); void getCurrentUser().then((user) => setCurrentId(user.id)).catch(() => undefined); }, []); // initial page only
+  useEffect(() => { const timer = window.setTimeout(() => { void load(1); void getCurrentUser().then((user) => setCurrentId(user.id)).catch(() => undefined); }, 0); return () => window.clearTimeout(timer); }, [load]);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 4500); return () => window.clearTimeout(timer); }, [notice]);
   const pages = Math.max(1, Math.ceil(total / 25));
   const heading = useMemo(() => `${total} administrator${total === 1 ? "" : "s"}`, [total]);

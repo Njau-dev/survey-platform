@@ -276,8 +276,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   if (isLogin) return children;
   if (!user) return <LoadingScreen />;
 
-  const title = titleForPath(pathname);
-
   function toggleSidebar() {
     setCollapsed((value) => !value);
   }
