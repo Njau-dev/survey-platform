@@ -13,22 +13,8 @@ cryptography
 
 # --- Auth / security ---
 python-jose[cryptography]
-passlib[bcrypt]
+bcrypt
 python-multipart
 
 # --- HTTP client for TVET Prime integration ---
-httpx
-
-# --- Background jobs ---
-celery
-redis
-
-# --- Exports ---
-openpyxl
-reportlab
-pandas
-
-# --- Testing ---
-pytest
-pytest-asyncio
 httpx

@@ -1,3 +1,114 @@
-# TODO: services: frontend, api, mysql (phase 1)
-# networks: public-frontend, private-app, private-db
-# volumes: mysql_data, exports_data
+name: survey-platform
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy .env.example to .env and set MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-survey_db}
+      MYSQL_USER: ${MYSQL_USER:-survey_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-survey_pass}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - private_db
+      - local_db_access
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1
+          --user="$${MYSQL_USER}" "$${MYSQL_DATABASE}" --silent --execute="SELECT 1"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    image: survey-platform-api:dev
+    restart: on-failure:5
+    build:
+      context: ./backend
+      target: development
+    init: true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./backend/.env
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+    networks:
+      - private_app
+      - private_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  frontend:
+    image: survey-platform-frontend:dev
+    build:
+      context: ./frontend
+      target: development
+    init: true
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
+      NEXT_DIST_DIR: .next-dev
+    command:
+      - sh
+      - -c
+      - >-
+        if [ ! -x node_modules/.bin/next ]; then
+          npm ci --allow-remote=all --no-audit --no-fund;
+        fi;
+        exec npm run dev -- --hostname 0.0.0.0
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    networks:
+      - public_frontend
+      - private_app
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+networks:
+  public_frontend:
+  private_app:
+  local_db_access:
+  private_db:
+    internal: true
+
+volumes:
+  frontend_node_modules:
+  mysql_data:

@@ -17,10 +17,11 @@ anything" checklist.
 **Exit check:** you can log into an empty admin dashboard against real MySQL, in Docker.
 
 ## Day 2 — Main-system integration
-- `tvet_prime_client.py` implemented against whatever auth mechanism the main app team ships (parallel workstream, see SETUP.md §7)
-- `institution_sync_service.py` + `/admin/institutions/sync` — pulls and stores institutions locally
-- `verification_service.py` + the outcome states (`verified_active`, `verified_inactive`, `not_found`, `duplicate_records`, `institution_mismatch`, `service_unavailable`)
-- `integration_log.py` writes for every call, no PII in the log
+- `tvet_prime_client.py` uses the server-only Laravel survey integration bearer token
+- `institution_sync_service.py` + `/admin/institutions/sync` — stores institutions by full domain and marks missing records inactive
+- departments are fetched and cached on demand for 24 hours, scoped by institution + external department ID
+- `verification_service.py` implements the Laravel verification contract but remains internal until campaign-institution link resolution exists
+- structured application logs record safe request/outcome metadata; no integration-log database table is required
 - Institutions list page in admin frontend, with a manual "Sync now" button
 
 **Exit check:** admin can trigger a sync and see real institutions from the main system in the local table.
@@ -38,12 +39,13 @@ anything" checklist.
 
 ## Day 4 — Campaign management
 - Campaign CRUD + status machine (draft/scheduled/published/paused/closed/archived) — `campaign_service.py`
-- Institution selection on a campaign
-- Public link generation with hashed token storage (`utils/tokens.py`, `campaign_institution.py`)
+- Computed effective availability from persisted lifecycle state and UTC date windows; no scheduler or GET mutation
+- Atomic active-institution selection before first publication, then frozen membership with per-link enable/disable
+- 256-bit public link generation with SHA-256 public lookup plus an authenticated encrypted admin-retrieval copy
 - Publish validation (section 9.8 checklist) enforced server-side
 - Campaign + institutions + link manager pages in admin frontend
 
-**Exit check:** admin can publish a real campaign against 1–2 pilot institutions and get working public links.
+**Exit check:** admin can publish a real campaign against 1–2 pilot institutions and copy distinct secure public links. Public link resolution and the respondent experience begin on Day 5.
 
 ## Day 5 — Public questionnaire + privacy/anonymity + duplicate prevention
 This is the highest-risk day — the identity/anonymity split needs to be right before any real
@@ -60,23 +62,33 @@ as the public flow instead of done later.
 
 **Exit check:** a test respondent can verify, save progress, come back, resume, and submit exactly once — and you can confirm in the DB that `submitted_response` has zero identity fields.
 
+**Implemented:** case-preserving email/admission verification, trusted-domain link resolution, role
+selection and HttpOnly sessions, locked role-filtered definitions, the section runner, revisioned
+full-snapshot autosave, resume, conditional/dependent visibility, authoritative validation, atomic
+anonymous submission, participant-side idempotency, pilot rate limits, and token-safe access logging.
+Migration head: `20260812_0007`.
+
 ## Day 6 — Analytics, reports, exports
 - `analytics_service.py`: overview, per-institution, per-role, per-question, technical, support, training, comments
-- Small-group suppression (default minimum group size 5)
+- Aggregate/dashboard analytics threshold of 1; respondent-row CSV export preflight remains at 5
 - Admin analytics pages + charts
-- CSV export end to end (Excel/PDF can be stubbed as "coming soon" if time is tight)
-- `export_job.py` background execution — synchronous is fine for pilot scale if Celery isn't ready yet; swap in Day 7 if time allows
+- Privacy-preflighted respondent CSV export; free text is explicit opt-in and spreadsheet cells are formula-safe
+- Synchronous read-only streaming for pilot scale; no export-job table, Redis, Celery, or public temporary files
 
 **Exit check:** admin can view live-updating analytics for the pilot campaign and download a CSV of anonymous responses.
 
+**Implemented:** anonymous-only overview, dimension and question analytics; stable-code technical,
+support and training views; protected comments; Africa/Nairobi reporting dates; server-side primary and
+complementary suppression; exact campaign submission totals; and campaign-wide CSV export guarded by
+institution + role + department cohort privacy checks. No Day 6 migration or persistent export job was
+introduced.
+
 ## Day 7 — Hardening + ship
-- Redis + Celery worker + beat, if not already wired in Day 6 (`workers/*`)
-- Security pass: rate limiting on login + verification, CSP headers, HTTPS enforced, secrets out of source control
-- Privacy tests from section 35.5 run manually at minimum: submitted responses have no identifiers, exports have no identifiers, audit logs have no identifiers
-- Backup: one working `mysqldump` + restore test
-- Nginx + TLS on the VPS, real domain routing
-- Logging/monitoring: confirm `/health`, `/health/database`, `/health/integrations` all green in prod
-- Smoke test full flow in production with 1 real institution before wider pilot rollout
+- Administrator session versioning, password policy, account management, and final-admin lockout protection
+- Durable, safe administrative audit history and a consolidated local-data dashboard
+- Bounded login rate limiting, explicit Origin validation for cookie-authenticated mutations, and pinned JWT algorithm
+- Privacy tests: submitted responses, exports, and audit data contain no identifiers, answer values, tokens, or passwords
+- Production deployment checks: migrations, frontend lint/type/build, Nginx/TLS, backup/restore, and a real-institution smoke test
 
 **Exit check:** you would be comfortable sending the public link to real respondents.
 

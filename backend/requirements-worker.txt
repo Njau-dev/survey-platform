@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Phase 9 background workers; excluded from the API image to keep it small.
+celery
+redis

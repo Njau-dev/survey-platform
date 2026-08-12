@@ -1,1 +1,13 @@
-// TODO: export type selection + job status
+"use client";
+
+import { ArrowDown, FileText, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+
+import { downloadResponsesCsv } from "@/lib/api/admin/exports";
+import { ApiError } from "@/lib/api/client";
+
+export function ExportPanel({ campaignId }: { campaignId: number }) {
+  const[includeText,setIncludeText]=useState(false); const[busy,setBusy]=useState(false); const[error,setError]=useState("");
+  async function download(){setBusy(true);setError("");try{await downloadResponsesCsv(campaignId,includeText);}catch(reason){setError(reason instanceof ApiError?reason.message:"The CSV could not be downloaded.");}finally{setBusy(false);}}
+  return <div className="space-y-5"><section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="flex items-start gap-4 border-b border-slate-100 p-6"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><FileText className="size-6"/></span><div><h2 className="text-lg font-extrabold text-slate-950">Anonymous response CSV</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">One submitted response per row, with stable question and matrix-row codes. The export never includes participant identifiers, sessions, drafts, or verification data.</p></div></div><div className="p-6"><div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><label className="flex cursor-pointer items-start gap-3"><input type="checkbox" checked={includeText} onChange={(event)=>setIncludeText(event.target.checked)} className="mt-1 size-4"/><span><span className="block text-sm font-bold text-slate-800">Include anonymous free-text answers and comments</span><span className="mt-1 block text-xs leading-5 text-slate-500">Unchecked by default. Respondents may voluntarily have entered identifying information.</span></span></label></div>{includeText&&<div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"><TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600"/><p className="text-sm leading-6 text-amber-900">Review and handle free text carefully. It remains anonymous in the platform, but its content may contain names or contact details entered by respondents.</p></div>}{error&&<div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}<button onClick={()=>void download()} disabled={busy} className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"><ArrowDown className="size-4"/>{busy?"Preparing secure CSV…":"Download CSV"}</button></div></section><p className="text-center text-xs text-slate-400">Excel and PDF reports are planned after the pilot.</p></div>;
+}

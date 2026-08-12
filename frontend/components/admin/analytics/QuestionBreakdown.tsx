@@ -1,1 +1,16 @@
-// TODO: per-question distribution view
+import { ChevronDown } from "lucide-react";
+
+import type { MatrixRowMetric, OptionMetric, QuestionSummary } from "@/types/analytics";
+
+function Options({ options }: { options: OptionMetric[] }) {
+  return <div className="space-y-3">{options.map((item)=><div key={item.option_id}><div className="mb-1.5 flex items-start justify-between gap-4 text-xs"><span className="font-semibold text-slate-700">{item.label}{item.is_exclusion&&<span className="ml-1 text-slate-400">(excluded from score)</span>}</span><span className="shrink-0 font-bold text-slate-600">{item.suppressed?"Withheld":`${item.count} · ${item.percentage?.toFixed(1) ?? "0.0"}%`}</span></div>{!item.suppressed&&item.percentage!==null&&<div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{width:`${Math.min(item.percentage,100)}%`}}/></div>}</div>)}</div>;
+}
+
+function MatrixRow({ row }: { row: MatrixRowMetric }) {
+  return <details className="rounded-xl border border-slate-200 bg-white"><summary className="flex cursor-pointer list-none items-center gap-3 p-4"><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold uppercase tracking-wide text-blue-600">{row.code}</span><span className="mt-1 block text-sm font-semibold text-slate-800">{row.label}</span></span><span className="text-right text-xs text-slate-500">{row.average===null?"No safe score":`${row.average.toFixed(2)} / 5`}<ChevronDown className="ml-auto mt-1 size-4"/></span></summary>{row.options&&<div className="border-t border-slate-100 p-4"><Options options={row.options}/></div>}</details>;
+}
+
+export function QuestionBreakdown({ question }: { question: QuestionSummary }) {
+  const result=question.result; const metrics=result?.metrics;
+  return <details className="group overflow-hidden rounded-2xl border border-slate-200 bg-white"><summary className="flex cursor-pointer list-none items-start gap-4 p-5"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-xs font-extrabold text-blue-700">{question.code}</span><span className="min-w-0 flex-1"><span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{question.section_title} · {question.question_type.replaceAll("_"," ")}</span><span className="mt-1 block font-bold leading-6 text-slate-900">{question.prompt}</span><span className="mt-2 block text-xs text-slate-500">{result?`${result.answered.display} answered`:"Protected for this scope"}{metrics?.average!==undefined&&metrics.average!==null?` · Average ${metrics.average.toFixed(2)} / 5`:""}</span></span><ChevronDown className="mt-2 size-5 text-slate-400 transition group-open:rotate-180"/></summary><div className="border-t border-slate-100 bg-slate-50/60 p-5">{!result?<p className="text-sm text-amber-700">Question details are hidden for this response scope.</p>:result.answered.suppressed?<p className="text-sm text-amber-700">{result.answered.display}. The distribution is withheld.</p>:metrics?.matrix_rows?<div className="space-y-3">{metrics.matrix_rows.map((row)=><MatrixRow key={row.row_id} row={row}/>)}</div>:metrics?.options?<Options options={metrics.options}/>:metrics?.text_available?<p className="text-sm text-slate-600">Anonymous text is available in the protected Comments tab.</p>:<p className="text-sm text-slate-500">No respondents answered this question in the selected scope.</p>}</div></details>;
+}

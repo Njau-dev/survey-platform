@@ -1,1 +1,11 @@
-// TODO: node_modules, .next, .env, .git
+.git
+.env
+.env.*
+!.env.example
+.next
+.next-dev
+node_modules
+npm-debug.log*
+coverage
+README.md
+*.tsbuildinfo

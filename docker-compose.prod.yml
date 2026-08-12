@@ -1,1 +1,97 @@
-# TODO: adds worker, scheduler, redis services for phase 9 (background jobs)
+name: survey-platform
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-survey_db}
+      MYSQL_USER: ${MYSQL_USER:-survey_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - private_db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1
+          --user="$${MYSQL_USER}" "$${MYSQL_DATABASE}" --silent --execute="SELECT 1"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    image: survey-platform-api:prod
+    build:
+      context: ./backend
+      target: production
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head && exec gunicorn app.main:app --bind 0.0.0.0:8000
+        --worker-class uvicorn.workers.UvicornWorker --workers $${WEB_CONCURRENCY:-2}
+        --access-logfile /dev/null
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    networks:
+      - private_app
+      - private_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  frontend:
+    image: survey-platform-frontend:prod
+    build:
+      context: ./frontend
+      target: production
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?Set NEXT_PUBLIC_API_BASE_URL in .env}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    networks:
+      - public_frontend
+      - private_app
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+networks:
+  public_frontend:
+  private_app:
+  private_db:
+    internal: true
+
+volumes:
+  mysql_data:

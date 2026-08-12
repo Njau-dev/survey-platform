@@ -1,1 +1,8 @@
-# TODO: analytics response schemas (overview, institution, role, question, technical, support, training, comparison)
+from typing import Any
+
+from pydantic import BaseModel
+
+
+class AnalyticsResponse(BaseModel):
+    data: dict[str, Any]
+    request_id: str

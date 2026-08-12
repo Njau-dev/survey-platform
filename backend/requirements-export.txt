@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Install only in the future export worker image.
+openpyxl
+reportlab
+pandas

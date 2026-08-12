@@ -21,7 +21,7 @@ survey-platform/
 ├── nginx/              reverse proxy config
 ├── docs/               this reference set
 ├── docker-compose.yml       (frontend, api, mysql)
-├── docker-compose.prod.yml  (adds worker, scheduler, redis)
+├── docker-compose.prod.yml  immutable production API/frontend + MySQL
 └── .env.example
 ```
 
@@ -50,12 +50,12 @@ Respondent / Admin browser
 
 Grouped by responsibility:
 
-- **Survey definition**: `survey_template → survey_version → survey_section → survey_question → question_option`, plus `question_role_visibility`, `section_role_visibility`, `question_rule` (conditional logic).
-- **Distribution**: `survey_campaign → campaign_institution` (one row per institution per campaign, holds the hashed public token).
+- **Survey definition**: `survey_template` owns one editable `survey_content_set`; every `survey_version` owns an independently copied content set containing sections, questions, options, matrix rows, role visibility, and conditional rules. Campaigns reference an immutable locked version, never live template content.
+- **Distribution**: `survey_campaign → campaign_institution` (one institution snapshot per campaign distribution). A distribution keeps a unique SHA-256 token hash for public lookup plus a Fernet-authenticated encrypted copy derived from the backend `APP_SECRET_KEY` so authenticated administrators can retrieve the current public URL. Raw tokens, URLs, hashes, and ciphertext are excluded from logs and general campaign responses.
 - **Local cache of main system data**: `institution`, `department` (synced via API, never authoritative).
 - **Identity-aware, pre-submission**: `participant_record`, `draft_response`, `draft_answer`.
 - **Anonymous, post-submission**: `submitted_response`, `submitted_answer` — no FK back to `participant_record`.
-- **Operational**: `follow_up_request`, `export_job`, `audit_log`, `integration_log`.
+- **Operational**: future `follow_up_request`, `export_job`, and `audit_log` records. Integrations use structured safe application logs; there is intentionally no integration-log database table.
 
 The identity/anonymity split (section 17 of the product doc) is the single most important architectural rule in this system — it shows up in the DB schema (no shared key between `participant_record` and `submitted_response`), in `submission_service.py` (runs the anonymization as one DB transaction), and in every analytics/export query (must never join back to participation).
 
@@ -63,35 +63,37 @@ The identity/anonymity split (section 17 of the product doc) is the single most 
 
 - `/admin/auth/*` — login, logout, refresh, password reset
 - `/admin/users/*` — admin account management
-- `/admin/survey-templates/*`, `/admin/sections/*`, `/admin/questions/*`, `/admin/question-options/*`, `/admin/questions/{id}/rules` — builder
-- `/admin/survey-versions/*` — approve/lock/duplicate
-- `/admin/campaigns/*`, `/admin/campaigns/{id}/institutions/*`, `/admin/campaign-distributions/*` — campaign + link management
+- `/admin/survey-templates/*`, `/admin/sections/*`, `/admin/questions/*`, `/admin/options/*`, `/admin/rules/*` — builder, validation, and role preview
+- `/admin/survey-versions/*` — draft snapshot review, approve-and-lock, history, and current-version selection
+- `/admin/campaigns/*`, `/admin/campaigns/{id}/institutions/*` — campaign lifecycle, membership, and persistent current-link management
 - `/admin/institutions/*` — sync from main app
 - `/admin/campaigns/{id}/analytics/*` — overview/institutions/roles/questions/technical/support/training/comments/comparison
 - `/admin/campaigns/{id}/exports`, `/admin/exports/{id}` — report generation
-- `/public/surveys/{public_token}/*` — resolve, verify, start, session, draft, submit, completion
-- `/health`, `/health/database`, `/health/integrations`
+- `/public/surveys/{campaign_slug}/{institution_slug}/{public_token}/*` — resolve, verify, role, start, session, locked definition, draft autosave, and submit
+- `/health` — combined API readiness response, including database and future integration checks
 
 Full path list is in the product document section 20 — the stub files in `app/api/v1/` mirror it 1:1.
 
 ## 6. Integration contract with the main TVET Prime app
 
-This is work that must happen **on the main TVET Prime application**, not in this repo:
+The main TVET Prime application exposes the completed Phase 2 HTTPS/JSON contract:
 
-- `POST /api/integrations/surveys/v1/respondents/verify`
-- `GET /api/integrations/surveys/v1/institutions`
-- `GET /api/integrations/surveys/v1/institutions/{ref}/departments`
-- `GET /api/integrations/surveys/v1/academic-periods` (optional)
 - `GET /api/integrations/surveys/v1/health`
-- A client-credentials or signed-request auth mechanism for the survey app to call these securely.
+- `GET /api/integrations/surveys/v1/institutions`
+- `GET /api/integrations/surveys/v1/institutions/{domain}/departments`
+- `POST /api/integrations/surveys/v1/respondents/verify`
 
-Treat this as its own workstream running in parallel with Day 1–2 of the roadmap — the survey backend's `verification_service.py` and `institution_sync_service.py` are blocked on these existing and being reachable.
+FastAPI authenticates every call with the server-only survey integration bearer token. Institution
+domains are the external identity. The survey application never accesses landlord or tenant
+databases directly. Public respondent verification is exposed only through a valid
+campaign-institution capability; that stored distribution supplies the trusted full domain. The
+browser never supplies a trusted institution or domain.
 
 ## 7. Privacy/security mechanisms and where they live
 
 | Mechanism | File |
 |---|---|
-| Identifier normalization + HMAC hashing | `backend/app/services/identifier_service.py` |
+| Case-preserving identifier classification + HMAC hashing | `backend/app/services/identifier_service.py` |
 | Verification call to main app | `backend/app/services/verification_service.py`, `backend/app/integrations/tvet_prime_client.py` |
 | Draft → submission anonymization transaction | `backend/app/services/submission_service.py` |
 | Duplicate prevention | unique constraint on `campaign_institution_id + identifier_hash` in `participant_record` |
@@ -99,9 +101,24 @@ Treat this as its own workstream running in parallel with Day 1–2 of the roadm
 | Rate limiting (login + verification) | `backend/app/middleware/rate_limit.py` |
 | Audit logging with redaction | `backend/app/services/audit_service.py`, `backend/app/core/logging.py` |
 
+Email addresses and admission numbers are trimmed only at their outer edges. Their alphabetic casing
+is preserved exactly for both Laravel lookup and participant HMAC generation because casing is
+identity-significant in the main platform. The public UI instructs respondents to enter either value
+exactly as stored in TVET Prime.
+
+Final submission is one transaction: it locks the participant and draft, validates the complete
+locked questionnaire, writes only analytical context and answers to anonymous tables, deletes the
+identity-linked draft, minimizes the participant, and commits once. Anonymous tables have no
+participant, identifier, session, draft, verification, or idempotency field or foreign key.
+
 ## 8. Background jobs (Phase 9, not required for MVP demo)
 
-Redis + Celery worker + Celery Beat scheduler, run as their own containers, their own queue — never shares the main TVET Prime app's job queue. Tasks: institution sync, export generation, campaign auto open/close, cleanup of expired exports and stale verification sessions.
+Redis + Celery worker + Celery Beat scheduler will be added to the production Compose stack in
+Phase 9. They run as their own containers and queue and never share the main TVET Prime app's job
+queue. Day 4 campaign availability does not depend on a scheduler: the API computes the effective
+status from the stored lifecycle state and UTC date window without mutating records on reads.
+Potential later tasks include institution sync, export generation, and cleanup of expired exports
+and stale verification sessions.
 
 ## 9. What's deliberately deferred past day 7
 

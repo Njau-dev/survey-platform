@@ -1,1 +1,12 @@
-# TODO: __pycache__, venv, .env, tests, .git
+.git
+.env
+.pytest_cache
+.mypy_cache
+.ruff_cache
+__pycache__
+*.py[cod]
+*.sqlite3
+.venv
+venv
+tests
+README.md
