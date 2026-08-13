@@ -118,6 +118,15 @@ Pushing or merging to `production` starts `.github/workflows/deploy-production.y
 6. API and frontend are started, local health endpoints are polled, and release metadata is
    recorded only after success.
 
+- Steps below:
+
+```bash
+git commit -m "commit message"
+git switch production
+git cherry-pick master
+git push origin production
+```
+
 The GitHub Actions production concurrency group also prevents overlapping workflows. A failed
 quality gate, image push, SSH connection, backup, migration, or health check exits non-zero.
 

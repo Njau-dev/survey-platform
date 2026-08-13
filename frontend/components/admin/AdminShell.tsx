@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ClipboardList,
   GitBranch,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -62,7 +63,7 @@ type BreadcrumbItem = {
 };
 
 function breadcrumbsForPath(pathname: string): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [{ label: "🏠", href: "/dashboard" }];
+  const items: BreadcrumbItem[] = [{ label: "Home", href: "/dashboard" }];
 
   if (pathname === "/dashboard") {
     items.push({ label: "Dashboard" });
@@ -193,8 +194,8 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
         <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
           {index > 0 && <ChevronRight className="size-3.5 text-blue-300" aria-hidden="true" />}
           {item.href && index < items.length - 1 ? (
-            <Link href={item.href} aria-label={item.label === "🏠" ? "Home" : undefined} className="transition hover:text-[#1053b6]">
-              {item.label}
+            <Link href={item.href} aria-label={index === 0 ? "Home" : undefined} className="transition hover:text-[#1053b6]">
+              {index === 0 ? <Home className="size-3.5" aria-hidden="true" /> : item.label}
             </Link>
           ) : (
             <span aria-current="page">{item.label}</span>
