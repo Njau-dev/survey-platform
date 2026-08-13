@@ -6,7 +6,6 @@ import {
   ChevronRight,
   ClipboardList,
   GitBranch,
-  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -63,11 +62,7 @@ type BreadcrumbItem = {
 };
 
 function breadcrumbsForPath(pathname: string): BreadcrumbItem[] {
-<<<<<<< HEAD
   const items: BreadcrumbItem[] = [{ label: "Home", href: "/dashboard" }];
-=======
-  const items: BreadcrumbItem[] = [{ label: "🏠", href: "/dashboard" }];
->>>>>>> 43d4582 (feat: add favicon and hierarchical breadcrumbs)
 
   if (pathname === "/dashboard") {
     items.push({ label: "Dashboard" });
@@ -198,13 +193,8 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
         <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
           {index > 0 && <ChevronRight className="size-3.5 text-blue-300" aria-hidden="true" />}
           {item.href && index < items.length - 1 ? (
-<<<<<<< HEAD
             <Link href={item.href} aria-label={index === 0 ? "Home" : undefined} className="transition hover:text-[#1053b6]">
-              {index === 0 ? <Home className="size-3.5" aria-hidden="true" /> : item.label}
-=======
-            <Link href={item.href} aria-label={item.label === "🏠" ? "Home" : undefined} className="transition hover:text-[#1053b6]">
-              {item.label}
->>>>>>> 43d4582 (feat: add favicon and hierarchical breadcrumbs)
+              {index === 0 ? <HomeIcon className="size-3.5" aria-hidden="true" /> : item.label}
             </Link>
           ) : (
             <span aria-current="page">{item.label}</span>
@@ -212,6 +202,15 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
         </span>
       ))}
     </nav>
+  );
+}
+
+function HomeIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 10.5L12 4l9 6.5" />
+      <path d="M5 10.5v7a1 1 0 0 0 1 1h3v-5h6v5h3a1 1 0 0 0 1-1v-7" />
+    </svg>
   );
 }
 
