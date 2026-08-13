@@ -56,6 +56,56 @@ function titleForPath(pathname: string) {
   return navigation.find((item) => matchesPath(pathname, item.href))?.label ?? "Dashboard";
 }
 
+type BreadcrumbItem = {
+  label: string;
+  href?: string;
+};
+
+function breadcrumbsForPath(pathname: string): BreadcrumbItem[] {
+  const items: BreadcrumbItem[] = [{ label: "🏠", href: "/dashboard" }];
+
+  if (pathname === "/dashboard") {
+    items.push({ label: "Dashboard" });
+    return items;
+  }
+
+  if (pathname.startsWith("/templates")) {
+    items.push({ label: "Templates", href: "/templates" });
+    const templateMatch = pathname.match(/^\/templates\/(\d+)(?:\/|$)/);
+    if (!templateMatch) return items;
+
+    const templateHref = `/templates/${templateMatch[1]}`;
+    items.push({ label: "Template viewer", href: templateHref });
+    if (pathname.endsWith("/builder")) items.push({ label: "Template builder" });
+    else if (pathname.endsWith("/preview")) items.push({ label: "Questionnaire preview" });
+    else if (/\/versions\/\d+$/.test(pathname)) items.push({ label: "Version review" });
+    return items;
+  }
+
+  if (pathname.startsWith("/campaigns")) {
+    items.push({ label: "Campaigns", href: "/campaigns" });
+    const campaignMatch = pathname.match(/^\/campaigns\/(\d+)(?:\/|$)/);
+    if (!campaignMatch) return items;
+
+    const campaignHref = `/campaigns/${campaignMatch[1]}`;
+    items.push({ label: "Campaign viewer", href: campaignHref });
+    if (pathname.endsWith("/analytics")) items.push({ label: "Campaign analytics" });
+    else if (pathname.endsWith("/exports")) items.push({ label: "Campaign exports" });
+    else if (pathname.endsWith("/institutions")) items.push({ label: "Institutions & links" });
+    return items;
+  }
+
+  if (pathname.startsWith("/institutions")) {
+    items.push({ label: "Institutions", href: "/institutions" });
+    const institutionMatch = pathname.match(/^\/institutions\/(\d+)$/);
+    if (institutionMatch) items.push({ label: "Institution viewer" });
+    return items;
+  }
+
+  items.push({ label: titleForPath(pathname) });
+  return items;
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -136,12 +186,21 @@ function Sidebar({
 }
 
 function Breadcrumbs({ pathname }: { pathname: string }) {
-  const current = titleForPath(pathname);
+  const items = breadcrumbsForPath(pathname);
   return (
     <nav className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1769e0] pl-2" aria-label="Breadcrumb">
-      <Link href="/dashboard" className="transition hover:text-[#1053b6]">Home</Link>
-      <ChevronRight className="size-3.5 text-blue-300" />
-      <span aria-current="page">{current}</span>
+      {items.map((item, index) => (
+        <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
+          {index > 0 && <ChevronRight className="size-3.5 text-blue-300" aria-hidden="true" />}
+          {item.href && index < items.length - 1 ? (
+            <Link href={item.href} aria-label={item.label === "🏠" ? "Home" : undefined} className="transition hover:text-[#1053b6]">
+              {item.label}
+            </Link>
+          ) : (
+            <span aria-current="page">{item.label}</span>
+          )}
+        </span>
+      ))}
     </nav>
   );
 }

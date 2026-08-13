@@ -8,6 +8,11 @@ export const metadata: Metadata = {
     template: "%s | TVET Prime Surveys",
   },
   description: "Standalone survey management platform",
+  icons: {
+    icon: "/images/logo.png",
+    shortcut: "/images/logo.png",
+    apple: "/images/logo.png",
+  },
 };
 
 export default function RootLayout({
